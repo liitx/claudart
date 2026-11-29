@@ -142,7 +142,7 @@ void main() {
   // inside providerNotConfigured's and stepProducedNoResult's suggestedAction
   // text survived an isNotEmpty-only check). archiveIndexCorrupt has the
   // same gap but predates this session — filed as an issue, not fixed here.
-  group('FailureType.unknownVariant', () {
+  group('$FailureType.unknownVariant', () {
     test('rolls up to workspace, keeps its default fault class, and says what to do', () {
       expect(FailureType.unknownVariant.errorType, ErrorType.workspace);
       expect(FailureType.unknownVariant.effectiveFaultClass, FaultClass.environmentFault);
