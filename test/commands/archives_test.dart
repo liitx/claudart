@@ -80,10 +80,15 @@ Future<String> _printed(Future<void> Function() body) async {
   return output.join('\n');
 }
 
-ArchiveEntry _entryDescribed(String id, String description, DateTime createdAt) =>
+ArchiveEntry _entryDescribed(
+  String id,
+  String description,
+  DateTime createdAt, {
+  ArchiveKind kind = ArchiveKind.archive,
+}) =>
     ArchiveEntry(
       id: id,
-      kind: ArchiveKind.archive,
+      kind: kind,
       description: description,
       branch: 'main',
       createdAt: createdAt,
@@ -139,27 +144,55 @@ void main() {
       expect(capturedLabels![0], contains('paused mid-refactor'));
       expect(capturedLabels![1], contains('fixed the flaky test'));
       expect(capturedLabels!.last, contains('Cancel'));
-      expect(capturedLabels![0], contains('[reminder]'));
-      expect(capturedLabels![1], contains('[archive]'));
       expect(printed, contains('CLAUDART ARCHIVES'));
       expect(printed, contains('Cancelled.'));
     });
 
-    test('shortens a description only past 60 characters', () async {
-      final sixty = 'a' * 60;
-      final sixtyOne = 'b' * 61;
-      final io = _io(entries: [
-        _entryDescribed('e3', sixty, DateTime.utc(2025, 12, 1)),
-        _entryDescribed('e4', sixtyOne, DateTime.utc(2025, 11, 1)),
-      ]);
-      List<String>? labels;
+    /// The menu label of one entry, as the reader sees it (colour removed).
+    Future<String> labelOf(ArchiveEntry entry) async {
+      final io = _io(entries: [entry]);
+      late List<String> labels;
       await _printed(() => runArchives(seams: CommandSeams(io: io, projectRootOverride: _projectRoot, exitFn: _throwExit, pickFn: (items) {
             labels = items;
             return items.length - 1;
           })));
-      expect(labels!.firstWhere((l) => l.contains('a' * 30)), endsWith(sixty));
-      expect(labels!.firstWhere((l) => l.contains('b' * 30)), endsWith('${'b' * 60}…'));
-    });
+      return labels.first.replaceAll(RegExp('\x1B\\[[0-9;]*m'), '');
+    }
+
+    for (final kind in ArchiveKind.values) {
+      test('a ${kind.name} entry carries its kind\'s badge, padded to the widest',
+          () async {
+        final widest = ArchiveKind.values
+            .map((k) => archiveBadgeText(k).length)
+            .reduce((a, b) => a > b ? a : b);
+        final label = await labelOf(
+          _entryDescribed('e5', 'x', DateTime.utc(2026, 1, 1), kind: kind),
+        );
+        expect(label, startsWith(archiveBadgeText(kind).padRight(widest)));
+      });
+    }
+
+    // Length is a property of the limit, not of a number: one under, at and one
+    // over it, each cut or not as the limit's own constants say.
+    for (final MapEntry(key: name, value: length) in {
+      'one under the limit': archiveDescriptionLimit - 1,
+      'at the limit': archiveDescriptionLimit,
+      'one over the limit': archiveDescriptionLimit + 1,
+    }.entries) {
+      test('a description $name is ${length > archiveDescriptionLimit ? 'cut' : 'shown whole'}',
+          () async {
+        final description = List.generate(length, (i) => 'abcdefghij'[i % 10]).join();
+        final label = await labelOf(
+          _entryDescribed('e6', description, DateTime.utc(2026, 1, 1)),
+        );
+        expect(
+          label,
+          endsWith(length > archiveDescriptionLimit
+              ? '${description.substring(0, archiveDescriptionLimit)}$archiveDescriptionCut'
+              : description),
+        );
+      });
+    }
   });
 
   group('runArchives — resume', () {

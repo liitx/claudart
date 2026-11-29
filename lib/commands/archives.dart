@@ -6,6 +6,8 @@
 // Resume: copies the archived handoff.md back to the active handoff path,
 // allowing the user to re-enter /suggest or /debug where they left off.
 
+import 'dart:math' as math;
+
 import 'package:path/path.dart' as p;
 import '../io/file_io.dart';
 import '../config/paths.dart';
@@ -77,14 +79,35 @@ Future<void> runArchives({
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
+/// How many characters of an entry's description the menu shows; a longer one
+/// is cut to this and marked with [archiveDescriptionCut].
+const int archiveDescriptionLimit = 60;
+
+/// What marks a description that was cut.
+const String archiveDescriptionCut = '…';
+
+/// The colour a kind's badge is written in. Exhaustive: a new kind has to pick one.
+String _badgeColor(ArchiveKind kind) => switch (kind) {
+      ArchiveKind.reminder => ansi.yellow,
+      ArchiveKind.archive => ansi.cyan,
+    };
+
+/// A kind's badge as shown to the reader, without colour.
+String archiveBadgeText(ArchiveKind kind) => '[${kind.label}]';
+
+/// The width every badge is padded to, so the columns after it line up.
+final int _badgeWidth = ArchiveKind.values
+    .map((kind) => archiveBadgeText(kind).length)
+    .reduce(math.max);
+
 String _formatEntry(ArchiveEntry e) {
-  final badge  = e.kind == ArchiveKind.reminder
-      ? '${ansi.yellow}[reminder]${ansi.reset}'
-      : '${ansi.cyan}[archive]${ansi.reset} ';
+  final text   = archiveBadgeText(e.kind);
+  final badge  = '${_badgeColor(e.kind)}$text${ansi.reset}'
+      '${' ' * (_badgeWidth - text.length)}';
   final date   = e.createdAt.toIso8601String().split('T').first;
   final branch = ansi.dim + e.branch + ansi.reset;
-  final desc   = e.description.length > 60
-      ? '${e.description.substring(0, 60)}…'
+  final desc   = e.description.length > archiveDescriptionLimit
+      ? '${e.description.substring(0, archiveDescriptionLimit)}$archiveDescriptionCut'
       : e.description;
   return '$badge  $date  $branch  $desc';
 }

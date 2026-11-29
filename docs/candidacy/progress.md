@@ -147,3 +147,12 @@ behavior is owned (extend, never duplicate), no Co-Authored-By in this repo.
   behavior (messages printed, labels, the 60-character boundary, the skills delta, the
   missing-snapshot path in view, the blank lines); three new cases in existing groups.
 - Evidence rows merged into the snapshot (84 rows on 59 cited lines).
+
+- **Archive menu tests are typed, not numeric** (owner correction): the badge is derived
+  from `ArchiveKind` (`archiveBadgeText`, colour by an exhaustive switch, padding to the
+  widest kind), the description limit is the named `archiveDescriptionLimit` and
+  `archiveDescriptionCut`, and the tests loop over `ArchiveKind.values` and over the limit
+  (under, at, over). Consequence found by the line proof: a mutant that changes the limit's
+  value survives, because the tests move with the constant. Accepted in the equivalents
+  registry with that reason: the value is a display choice with no spec; if the owner wants
+  it pinned, that is one assertion on the number.
