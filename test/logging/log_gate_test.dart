@@ -64,7 +64,14 @@ void main() {
 
     test('every gate kind is logged under its own name', () {
       expect(GateKind.values.map((kind) => kind.name).toSet(),
-          {'debugVerification', 'rotateBuild'});
+          {
+            'debugVerification',
+            'rotateBuild',
+            'repositoryAnalyze',
+            'repositorySuite',
+            'repositoryLint',
+            'repositoryProof',
+          });
     });
   });
 }

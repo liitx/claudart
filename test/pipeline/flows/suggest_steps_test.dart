@@ -17,7 +17,7 @@ PipelineContext _ctx({required String reasonerOut, required String plannerOut}) 
       projectRoot: _projectRoot,
       bug: '',
       expected: '',
-      files: const [],
+      files: [],
     ).withSlot('reasoner', reasonerOut).withSlot('planner', plannerOut);
 
 void main() {

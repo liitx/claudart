@@ -241,10 +241,12 @@ class _EnumValuesForLoopFinder extends RecursiveAstVisitor<void> {
   /// type reference, e.g. the `SomeEnum` in `SomeEnum.values`) or has a
   /// static type whose element is an enum.
   static bool _referencesEnum(Expression expression) {
+    // ignore: experimental_member_use (the SDK now marks `element` experimental; analyzer 8.1.1 has no other way to read it)
     if (expression is Identifier && expression.element is EnumElement) {
       return true;
     }
     final type = expression.staticType;
+    // ignore: experimental_member_use (the SDK now marks `element` experimental; analyzer 8.1.1 has no other way to read it)
     return type is InterfaceType && type.element is EnumElement;
   }
 }
@@ -340,6 +342,7 @@ class UnconditionalConfirmRequiresPromptFn extends DartLintRule {
     CustomLintContext context,
   ) {
     context.registry.addMethodInvocation((node) {
+      // ignore: experimental_member_use (the SDK now marks `element` experimental; analyzer 8.1.1 has no other way to read it)
       final element = node.methodName.element;
       if (element is! ExecutableElement) return;
       final hasPromptFnParam =
@@ -387,6 +390,7 @@ class UnconditionalConfirmRequiresPromptFn extends DartLintRule {
 
 /// True when [type] is an enum type.
 bool _isEnumType(DartType? type) =>
+    // ignore: experimental_member_use (the SDK now marks `element` experimental; analyzer 8.1.1 has no other way to read it)
     type is InterfaceType && type.element is EnumElement;
 
 /// Flags a `default:` or `_` arm in a `switch` whose subject is an enum. A

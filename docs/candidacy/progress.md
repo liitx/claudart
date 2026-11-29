@@ -91,3 +91,23 @@ behavior is owned (extend, never duplicate), no Co-Authored-By in this repo.
 - **Pin bumped** to dartrix `cf54b36` (PR #33 merged: typed handoff return, dependents
   flow). Order followed: verify against dependents, push dartrix, merge, bump pin, full
   suite (5296), push. zedup still `floating` (no ref), left to the owner.
+
+## 2026-11-29: logger audit, and the gate now logs itself
+
+- **What the logs hold** (workspace `logs/`): interactions 58 rows (latest today),
+  transitions 44 and models 107 (last Oct 20, no session since), errors 8 (last Oct 19).
+  `steps`, `gates` and `proofs` had no file: gates are written only by `debug` and
+  `rotate` when they run a verification command, and proof audits write to a scratch
+  dir unless `--logs` is given. So the repository's own gate (the checks every change
+  passes) recorded nothing: how long it takes and how often it fails was not data.
+- **Fix:** `tool/gate.sh` now records each stage (`repositoryAnalyze`, `repositorySuite`,
+  `repositoryLint`, `repositoryProof`, new `GateKind` variants) through
+  `tool/gate_record.dart` into `gates.jsonl`; `claudart status` shows gates beside command
+  runs. First real numbers: suite 97 s, lint 16 s, analyze 4 s, proof 9 s (2 mutants).
+  The first analyze row (4200 ms) is a hand test of the recorder, not a gate run.
+- **Environment drift found by the gate failing:** on this SDK (3.13.1) the analyzer marks
+  `element` experimental, so HEAD already fails the gate (18 issues, 4 warnings in
+  `tool/claudart_lints`); the four uses carry an ignore with the reason, and one
+  unnecessary `const` in a test was removed to return to the baseline of 13.
+- **Still not captured:** proofs rows of a gate run (the audit logs to `/tmp` unless
+  `--logs` is given), steps (no agent run since Oct 20), per-test durations.

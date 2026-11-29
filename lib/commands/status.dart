@@ -129,7 +129,9 @@ Future<void> runStatus({
   final runs = summarizeTimed([
     for (final reading in timing)
       for (final record in reading.records)
-        if (record.source == TimedSource.commandRun) record,
+        if (record.source == TimedSource.commandRun ||
+            record.source == TimedSource.gateRun)
+          record,
   ]);
   if (runs.isNotEmpty) {
     print(UserText.statusTimingHeading.template);

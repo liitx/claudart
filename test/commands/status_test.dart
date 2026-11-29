@@ -346,9 +346,17 @@ _Nothing yet.
           runRow('debug', 300),
           runRow('debug', 200),
         ]));
-        expect(out, contains('Timing (command runs):'));
+        expect(out, contains('Timing (command runs and gates):'));
         expect(out, contains('  debug  3x, latest 200ms, slowest 300ms'));
         expect(out, contains('  save  1x, latest 40ms, slowest 40ms'));
+      });
+
+      test('shows each gate by its kind beside the commands', () async {
+        final out = await statusText(ioWithRows(LogFile.gates, [
+          '{"gate":"repositorySuite","exitCode":0,"durationMs":90000}',
+          '{"gate":"repositorySuite","exitCode":1,"durationMs":70000}',
+        ]));
+        expect(out, contains('  repositorySuite  2x, latest 70000ms, slowest 90000ms'));
       });
 
       test('a command outcome row is not a run', () async {

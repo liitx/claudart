@@ -107,7 +107,7 @@ enum UserText {
   statusNoActiveHandoffRunClaudartSetup('\nNo active handoff. Run: claudart setup\n'),
   statusRelevantPastPatterns('\nRelevant past patterns:'),
   statusModelsNewestPerStep('\nModels (newest per step):'),
-  statusTimingHeading('\nTiming (command runs):'),
+  statusTimingHeading('\nTiming (command runs and gates):'),
   suggestNoHandoffFoundRunClaudartSetup('✗ No handoff found. Run `claudart setup` first.'),
   suggestExitHandoffNotWritten('\n  Exit — handoff not written.\n'),
   teardownNoActiveHandoffFoundNothingTo('\nNo active handoff found. Nothing to tear down.\n'),

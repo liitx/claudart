@@ -22,6 +22,18 @@ enum GateKind {
 
   /// `rotate`'s build, before the next handoff is seeded.
   rotateBuild,
+
+  /// `tool/gate.sh`: the analyzer step, against the baseline of 13 infos.
+  repositoryAnalyze,
+
+  /// `tool/gate.sh`: the whole suite, in random order.
+  repositorySuite,
+
+  /// `tool/gate.sh`: custom_lint.
+  repositoryLint,
+
+  /// `tool/gate.sh`: a one-line mutant of every touched `lib/` line.
+  repositoryProof,
 }
 
 /// How a gate command ended.
