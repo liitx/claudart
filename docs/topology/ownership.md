@@ -6,7 +6,7 @@
 
 | repo | lib files | public components | test files |
 |---|---|---|---|
-| claudart | 166 | 212 | 231 |
+| claudart | 166 | 212 | 233 |
 | dartrix | 23 | 44 | 17 |
 | zedup | 192 | 230 | 119 |
 

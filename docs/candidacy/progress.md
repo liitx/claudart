@@ -178,3 +178,18 @@ behavior is owned (extend, never duplicate), no Co-Authored-By in this repo.
   iterates, measured from the test source, so a new test is placed in the group whose
   generic utilities already run those enums, and a test that iterates no family is
   reported; that count is the integrity metric for the tests, mocks and utils.
+
+## 2026-11-29: how the code runs against its mocks (docs/domains_and_mocks.md)
+
+- Written: the domain routing design (domain -> files -> enum families -> tests -> tools ->
+  template calls; typed matrix, unknown domain raises) with its build order, and the table
+  of every seam: what the code uses, what tests use instead, what pins the two.
+- **Built and found:** `test/io/file_io_parity_test.dart` runs 22 scenarios on `RealFileIO`
+  and `MemoryFileIO` and compares. Two real differences, fixed in the stand-in
+  (`createDir` did not make parents; deleting the last file removed its directory). Suite
+  5400 green on the corrected stand-in. Five seeded breaks of the stand-in caught.
+- `test/topology/mock_contracts_test.dart`: every proof the document cites exists, and
+  every stand-in in `test/helpers` is in it (two seeded breaks caught).
+- Not pinned: mocktail stubs (`MockFileIO`, `MockProcessRunner`): each test states what it
+  returns. Next: count them per domain and flag those standing in for behavior
+  `MemoryFileIO` can show.
