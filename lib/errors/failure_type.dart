@@ -165,6 +165,14 @@ enum FailureType {
         'was written and recorded; read the reason above, then do by hand '
         'what that reaction does.',
   ),
+  unknownVariant(
+    errorType: ErrorType.workspace,
+    faultClassOverride: null,
+    label: 'Unknown variant',
+    suggestedAction: 'A stored value names something this version does not '
+        'know. The reason above names the type and the values it accepts: '
+        'fix the file by hand, or update claudart if a newer version wrote it.',
+  ),
   unexpectedFailure(
     errorType: ErrorType.unclassified,
     faultClassOverride: null,

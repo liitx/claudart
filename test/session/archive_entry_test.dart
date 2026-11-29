@@ -10,6 +10,7 @@ import 'package:test/test.dart';
 import 'package:claudart/session/archive_entry.dart';
 import 'package:claudart/errors/failure_type.dart';
 import 'package:claudart/errors/fault_class.dart';
+import 'package:claudart/errors/unknown_variant_exception.dart';
 
 void main() {
   group('archiveEntriesFromJson', () {
@@ -35,6 +36,21 @@ void main() {
       expect(
         () => archiveEntriesFromJson('{"not": "a list"}'),
         throwsA(isA<CorruptArchiveIndexException>()),
+      );
+    });
+
+    test('an entry of a kind this version does not know is not read as an archive', () {
+      const json = '''
+      [{"id": "a1", "kind": "snapshot", "description": "d", "branch": "main",
+        "createdAt": "2026-01-01T00:00:00.000Z", "handoffFile": "h.md"}]
+      ''';
+      expect(
+        () => archiveEntriesFromJson(json),
+        throwsA(
+          isA<UnknownVariantException>()
+              .having((e) => e.enumType, 'enumType', 'ArchiveKind')
+              .having((e) => e.received, 'received', 'snapshot'),
+        ),
       );
     });
 

@@ -8,7 +8,7 @@ A family is a cell of two axes read from what a file's code does (`test/helpers/
 |---|---|---|---|---|
 | drivesState | 3 | 1 | 2 | 7 |
 | observesState | 10 | 1 | 5 | 3 |
-| untouched | 86 | 18 | 6 | 24 |
+| untouched | 87 | 18 | 6 | 24 |
 
 ## drivesState x pure
 
@@ -78,6 +78,7 @@ A family is a cell of two axes read from what a file's code does (`test/helpers/
 - `lib/errors/error_type.dart`
 - `lib/errors/failure_type.dart`
 - `lib/errors/fault_class.dart`
+- `lib/errors/unknown_variant_exception.dart`
 - `lib/generated/dependency_config.g.dart`
 - `lib/generated/user_text.g.dart`
 - `lib/harness/harness_check.dart`

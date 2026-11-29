@@ -156,3 +156,25 @@ behavior is owned (extend, never duplicate), no Co-Authored-By in this repo.
   value survives, because the tests move with the constant. Accepted in the equivalents
   registry with that reason: the value is a display choice with no spec; if the owner wants
   it pinned, that is one assertion on the number.
+
+## 2026-11-29: unknown text never becomes a variant (owner design, slice 1)
+
+- **Rule (owner):** an exhaustive switch has no default arm; text read from outside that
+  names no variant raises `UnknownVariantException` (naming the enum, what it was given
+  and what it knows), mapped to `FailureType.unknownVariant`, instead of being guessed.
+- **Built:** `variantNamed<T>` and the exception (`lib/errors/unknown_variant_exception.dart`),
+  the failure type, and the first real silent default removed: `ArchiveKind.fromString`
+  fell back to `archive` for any text, so an index entry of an unknown kind was read as an
+  archive; it now raises.
+- **Proof 1 (family):** `test/errors/unknown_variant_exception_test.dart` ties each parser
+  that returns a non-nullable enum to its family in a typed table: every variant comes back
+  for its own wire text, unknown text raises naming the family or answers with the
+  family's declared sentinel (`HandoffStatus.unknown`, `ChatCommand.help`).
+- **Proof 2 (topology):** every `static Family from/parse(String` in `lib/` must be in the
+  table, so a new parser cannot land without declaring its family and how it treats unknown.
+- **Next slices (not built):** (a) the same for the nullable parsers (`enumByName` callers:
+  the caller must handle null, so the question is where null is turned into a failure);
+  (b) the placement proof the owner described: for each test, which enum families it
+  iterates, measured from the test source, so a new test is placed in the group whose
+  generic utilities already run those enums, and a test that iterates no family is
+  reported; that count is the integrity metric for the tests, mocks and utils.

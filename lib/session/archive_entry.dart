@@ -10,6 +10,7 @@ import 'dart:convert';
 
 import '../errors/claudart_exception.dart';
 import '../errors/failure_type.dart';
+import '../errors/unknown_variant_exception.dart';
 
 enum ArchiveKind {
   archive,
@@ -17,9 +18,9 @@ enum ArchiveKind {
 
   String get label => name;
 
-  static ArchiveKind fromString(String s) =>
-      ArchiveKind.values.firstWhere((v) => v.name == s,
-          orElse: () => ArchiveKind.archive);
+  /// The kind named [s]; an [UnknownVariantException] when none is, so an
+  /// index entry of a kind this version does not know is not read as an archive.
+  static ArchiveKind fromString(String s) => variantNamed(values, s);
 }
 
 class ArchiveEntry {

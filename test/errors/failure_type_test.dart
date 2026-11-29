@@ -142,6 +142,20 @@ void main() {
   // inside providerNotConfigured's and stepProducedNoResult's suggestedAction
   // text survived an isNotEmpty-only check). archiveIndexCorrupt has the
   // same gap but predates this session — filed as an issue, not fixed here.
+  group('FailureType.unknownVariant', () {
+    test('rolls up to workspace, keeps its default fault class, and says what to do', () {
+      expect(FailureType.unknownVariant.errorType, ErrorType.workspace);
+      expect(FailureType.unknownVariant.effectiveFaultClass, FaultClass.environmentFault);
+      expect(FailureType.unknownVariant.label, 'Unknown variant');
+      expect(
+        FailureType.unknownVariant.suggestedAction,
+        'A stored value names something this version does not know. The '
+        'reason above names the type and the values it accepts: fix the file '
+        'by hand, or update claudart if a newer version wrote it.',
+      );
+    });
+  });
+
   group('FailureType.registryCorrupt', () {
     test('rolls up to workspace and keeps its default fault class', () {
       expect(FailureType.registryCorrupt.errorType, ErrorType.workspace);
