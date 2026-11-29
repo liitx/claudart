@@ -1,7 +1,8 @@
 import 'dart:io';
 import 'package:mocktail/mocktail.dart';
-import 'package:claudart/file_io.dart';
-import 'package:claudart/process_runner.dart';
+import 'package:path/path.dart' as p;
+import 'package:claudart/io/file_io.dart';
+import 'package:claudart/io/process_runner.dart';
 
 /// Mock file system — use [files] to pre-seed content,
 /// inspect it after the call under test.
@@ -25,15 +26,29 @@ class MemoryFileIO implements FileIO {
         dirs = Set.from(dirs ?? {}),
         links = Set.from(links ?? {});
 
+  /// Every directory above [path], as the real file system makes them when a
+  /// file is written or a directory created (parity: file_io_parity_test.dart).
+  void _makeParents(String path) {
+    var parent = p.dirname(path);
+    while (parent != '.' && dirs.add(parent) && p.dirname(parent) != parent) {
+      parent = p.dirname(parent);
+    }
+  }
+
   @override
   String read(String path) => files[path] ?? '';
 
   @override
-  void write(String path, String content) => files[path] = content;
+  void write(String path, String content) {
+    _makeParents(path);
+    files[path] = content;
+  }
 
   @override
-  void append(String path, String content) =>
-      files[path] = (files[path] ?? '') + content;
+  void append(String path, String content) {
+    _makeParents(path);
+    files[path] = (files[path] ?? '') + content;
+  }
 
   @override
   T withExclusiveLock<T>(String path, T Function() body) => body();
@@ -48,7 +63,10 @@ class MemoryFileIO implements FileIO {
   bool dirExists(String path) => dirs.contains(path) || files.keys.any((k) => k.startsWith('$path/'));
 
   @override
-  void createDir(String path) => dirs.add(path);
+  void createDir(String path) {
+    _makeParents(path);
+    dirs.add(path);
+  }
 
   @override
   List<String> listFiles(String dirPath, {String? extension}) {

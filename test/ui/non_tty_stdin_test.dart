@@ -4,6 +4,7 @@ library;
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
+import 'package:claudart/config/paths.dart';
 import 'package:test/test.dart';
 
 /// Regression: on macOS Dart reports `stdin.hasTerminal == true` for
@@ -49,7 +50,7 @@ void main() {
     expect(r.output, contains('--no-sensitive'), reason: r.output);
     expect(r.output, isNot(contains('Registered:')), reason: r.output);
     expect(r.result.exitCode, 1, reason: r.output);
-    expect(File(p.join(r.tmp.path, 'ws', 'registry.json')).existsSync(), isFalse,
+    expect(File(WorkspaceFile.registry.pathIn(p.join(r.tmp.path, 'ws'))).existsSync(), isFalse,
         reason: 'nothing may be written when the question cannot be answered');
   }, timeout: const Timeout(Duration(seconds: 90)));
 

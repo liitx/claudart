@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:test/test.dart';
 import 'package:path/path.dart' as p;
 import 'package:claudart/commands/map_cmd.dart';
-import 'package:claudart/paths.dart';
+import 'package:claudart/config/paths.dart';
 import '../helpers/mocks.dart';
 
 String _capturePrinted(void Function() action) {
@@ -66,7 +66,7 @@ void main() {
     });
 
     test('uses global claudeDir when workspacePath is null', () {
-      final globalTokenMapPath = p.join(claudeDir, 'token_map.json');
+      final globalTokenMapPath = WorkspaceFile.tokenMap.pathIn(claudeDir);
       final globalTokenMapMdPath = p.join(claudeDir, 'token_map.md');
       final tokenData = {
         'Class:A': {'r': 'Helper'},

@@ -1,12 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:test/test.dart';
-import 'package:path/path.dart' as p;
 import 'package:claudart/commands/scan.dart';
-import 'package:claudart/paths.dart';
+import 'package:claudart/config/paths.dart';
 import 'package:claudart/registry.dart';
 import 'package:claudart/sensitivity/token_map.dart';
 import '../helpers/mocks.dart';
+import 'package:claudart/logging/log_file.dart';
 
 const _projectRoot = '/project';
 const _workspace = '/workspaces/project';
@@ -20,7 +20,7 @@ MemoryFileIO buildIo({
   bool sensitivityMode = false,
 }) {
   final files = <String, String>{};
-  files[p.join(workspacesRoot, 'registry.json')] = jsonEncode({
+  files[WorkspaceFile.registry.pathIn(workspacesRoot)] = jsonEncode({
     '_warning': 'Do not edit manually',
     'workspaces': [
       {
@@ -94,7 +94,8 @@ void main() {
 
       await _runScanForLinkedProject(testIo);
 
-      final logsPath = p.join(logsDirFor(_workspace), 'interactions.jsonl');
+      final logsPath =
+          logFilePath(logsDirFor(_workspace), LogFile.interactions);
       final raw = testIo.read(logsPath);
       expect(raw, isNotEmpty);
       final entry = jsonDecode(raw.trim().split('\n').last)
@@ -127,7 +128,7 @@ void main() {
 
     test('threshold hit produces error log entry', () async {
       final files = <String, String>{
-        p.join(workspacesRoot, 'registry.json'): jsonEncode({
+        WorkspaceFile.registry.pathIn(workspacesRoot): jsonEncode({
           '_warning': 'Do not edit manually',
           'workspaces': [
             {
@@ -164,7 +165,8 @@ void main() {
       );
       await _runScanForLinkedProject(testIo);
 
-      final logsPath = p.join(logsDirFor(_workspace), 'interactions.jsonl');
+      final logsPath =
+          logFilePath(logsDirFor(_workspace), LogFile.interactions);
       final raw = testIo.read(logsPath);
       expect(raw, isNotEmpty);
       final entry = jsonDecode(raw.trim().split('\n').last)

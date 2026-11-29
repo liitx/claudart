@@ -1,0 +1,6 @@
+# claudart's accepted equivalent mutants: no test can tell them from the original.
+# file|line|operator|reason
+# An entry needs its reason; one no mutant matches is reported stale.
+lib/logging/logger.dart|552|greaterThan|the errors log is trimmed to its cap by keeping the last cap entries; when the length equals the cap, sublist(length - cap) is the whole list, so > and >= write the same file for every volume
+lib/logging/timed_source.dart|161|greaterThan|the slowest of two equal durations is the same number whichever is kept, so > and >= give the same answer for every input
+lib/commands/archives.dart|84|number|the description limit is a display parameter with no spec; its tests are written against the named constant (one under, at, one over it), so changing the value moves the tests with it by design. Pinning the value would be a test of the number, not of the behavior
