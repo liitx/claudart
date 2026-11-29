@@ -18,5 +18,10 @@ String? homeDirectoryFrom(Map<String, String> environment) {
   return value == null || value.isEmpty ? null : value;
 }
 
-/// The home directory of this process, or null when it is unset or empty.
-String? get homeDirectory => homeDirectoryFrom(processEnvironment);
+/// The name of the variable that overrides where the workspaces live.
+const String claudartWorkspaceEnvVar = 'CLAUDART_WORKSPACE';
+
+/// The home directory of this process, or null when it is unset or empty. Read
+/// once, the first time anything asks, and kept: everything that needs home gets
+/// it from here (`WorkspaceAnchor.home`), so no two callers can disagree.
+final String? homeDirectory = homeDirectoryFrom(processEnvironment);

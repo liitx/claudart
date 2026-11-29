@@ -206,3 +206,24 @@ behavior is owned (extend, never duplicate), no Co-Authored-By in this repo.
 - Still strings, next: the directories (`archive`, `logs`, `knowledge`, `generic`,
   `projects`, `experiments`, `commands`) and the fixture roots, then `TestSetup` and
   `domainSetup(Handoff)` built from these objects.
+
+## 2026-11-29: anchors, one-time home, and files with their dependencies
+
+- Owner's correction: "home" must be the real HOME, read once and kept, with everything
+  else a typed location below it. Built (`lib/config/workspace_path.dart`):
+  `WorkspaceAnchor` (home, workspacesRoot, workspace, projectRoot) each with its source
+  (environment, registry, git), the variable it reads, and what it needs known first;
+  `WorkspacePath` (archive, knowledge, knowledgeGeneric, knowledgeProjects, logs,
+  experiments) each below an anchor; `WorkspaceFile` now carries its anchor and
+  directory and `pathFrom(anchorPath)`. The path functions delegate.
+- `homeDirectory` is a once-evaluated top-level `final` (`environment.dart`); the process
+  environment cannot change under a running Dart process, so this loses nothing, and the
+  doc on `workspacesRoot` that argued for a getter is about CLAUDART_WORKSPACE and is
+  left as it is (it too reads the same snapshot; a decision for the owner if it should
+  also be kept once).
+- `test/config/workspace_path_test.dart`: 34 cases written from the layout (anchor
+  facts and needs, every directory's place, every file's anchor and path), and each
+  path function agrees with its enum. Mirrored test for a `lib/config` file for the first
+  time. Gate green, 5461 tests.
+- Next: `TestSetup` and `domainSetup(Handoff)` seeded from these (a file system with
+  exactly the files a domain's anchors need), then the shared/unique topology.

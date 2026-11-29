@@ -2,19 +2,20 @@ import 'package:path/path.dart' as p;
 import '../errors/claudart_exception.dart';
 import '../errors/failure_type.dart';
 import 'environment.dart';
+import 'workspace_path.dart';
 
-export 'environment.dart' show homeEnvVar;
+export 'workspace_path.dart';
+
+export 'environment.dart' show homeEnvVar, claudartWorkspaceEnvVar;
 
 // ── Filename constants ─────────────────────────────────────────────────────
 // Single source of truth for all file/dir names used across claudart + consumers.
 
 const String handoffFileName          = 'handoff.md';
 const String skillsFileName           = 'skills.md';
-const String archivesDirName          = 'archive';
 const String archiveIndexFileName     = 'index.json';
 const String flowCheckpointFileName   = 'flow_checkpoint.json';
 const String pendingConfirmationFileName = 'pending_confirmation.json';
-const String knowledgeDirName         = 'knowledge';
 const String claudeMdFileName         = 'CLAUDE.md';
 const String claudeSettingsFileName   = 'settings.json';
 const String registryFileName         = 'registry.json';
@@ -34,39 +35,69 @@ const String tokenMapFileName         = 'token_map.json';
 /// test/topology/literal_ownership_topology_test.dart fails any other spelling.
 enum WorkspaceFile {
   /// The session's handoff.
-  handoff(fileName: handoffFileName),
+  handoff(fileName: handoffFileName, anchor: WorkspaceAnchor.workspace),
 
   /// What past sessions taught.
-  skills(fileName: skillsFileName),
+  skills(fileName: skillsFileName, anchor: WorkspaceAnchor.workspace),
 
   /// The index of archived handoffs.
-  archiveIndex(fileName: archiveIndexFileName),
+  archiveIndex(
+    fileName: archiveIndexFileName,
+    anchor: WorkspaceAnchor.workspace,
+    directory: WorkspacePath.archive,
+  ),
 
   /// The flow command's checkpoint.
-  flowCheckpoint(fileName: flowCheckpointFileName),
+  flowCheckpoint(
+    fileName: flowCheckpointFileName,
+    anchor: WorkspaceAnchor.workspace,
+  ),
 
   /// A confirmation waiting for the owner.
-  pendingConfirmation(fileName: pendingConfirmationFileName),
+  pendingConfirmation(
+    fileName: pendingConfirmationFileName,
+    anchor: WorkspaceAnchor.workspace,
+  ),
 
   /// The registry of linked projects.
-  registry(fileName: registryFileName),
+  registry(fileName: registryFileName, anchor: WorkspaceAnchor.workspacesRoot),
 
   /// The workspace's command settings.
-  config(fileName: configFileName),
+  config(fileName: configFileName, anchor: WorkspaceAnchor.workspace),
 
   /// The workspace's declared shape (owner, stack, sensitivity).
-  workspaceConfig(fileName: workspaceConfigFileName),
+  workspaceConfig(
+    fileName: workspaceConfigFileName,
+    anchor: WorkspaceAnchor.workspace,
+  ),
 
   /// What was abstracted out of text in sensitive mode.
-  tokenMap(fileName: tokenMapFileName);
+  tokenMap(fileName: tokenMapFileName, anchor: WorkspaceAnchor.workspace);
 
-  const WorkspaceFile({required this.fileName});
+  const WorkspaceFile({
+    required this.fileName,
+    required this.anchor,
+    this.directory,
+  });
 
   /// The name the file has on disk.
   final String fileName;
 
+  /// The anchor it is found from.
+  final WorkspaceAnchor anchor;
+
+  /// The directory below [anchor] it sits in, or null when it sits in the
+  /// anchor itself.
+  final WorkspacePath? directory;
+
   /// Where the file is inside [directory].
   String pathIn(String directory) => p.join(directory, fileName);
+
+  /// Where the file is when [anchor] is [anchorPath].
+  String pathFrom(String anchorPath) {
+    final below = directory;
+    return pathIn(below == null ? anchorPath : below.under(anchorPath));
+  }
 }
 
 enum IdeIntegration {
@@ -80,11 +111,7 @@ enum IdeIntegration {
   final String dirName;
 }
 
-/// Single source of truth for the env var name itself — `workspacesRoot`
-/// below and `claudart doctor`'s workspace-root check both read it; a
-/// second bare-string copy is exactly the drift that let the two ever
-/// disagree about which var they meant.
-const String claudartWorkspaceEnvVar = 'CLAUDART_WORKSPACE';
+
 
 
 /// Extracts the workspace directory from `claudart status` output.
@@ -149,12 +176,12 @@ String handoffPathFor(String ws) => WorkspaceFile.handoff.pathIn(ws);
 String skillsPathFor(String ws) => WorkspaceFile.skills.pathIn(ws);
 String pendingConfirmationPathFor(String ws) =>
     WorkspaceFile.pendingConfirmation.pathIn(ws);
-String archiveDirFor(String ws) => p.join(ws, archivesDirName);
+String archiveDirFor(String ws) => WorkspacePath.archive.under(ws);
 String configPathFor(String ws) => WorkspaceFile.config.pathIn(ws);
 String workspaceConfigPathFor(String ws) => WorkspaceFile.workspaceConfig.pathIn(ws);
-String knowledgeDirFor(String ws) => p.join(ws, knowledgeDirName);
-String genericKnowledgeDirFor(String ws) => p.join(ws, knowledgeDirName, 'generic');
-String projectsKnowledgeDirFor(String ws) => p.join(ws, knowledgeDirName, 'projects');
+String knowledgeDirFor(String ws) => WorkspacePath.knowledge.under(ws);
+String genericKnowledgeDirFor(String ws) => WorkspacePath.knowledgeGeneric.under(ws);
+String projectsKnowledgeDirFor(String ws) => WorkspacePath.knowledgeProjects.under(ws);
 /// The project's Claude Code settings file (hooks, env). Not the workspace's:
 /// settings belong to the checkout Claude Code runs in.
 String claudeSettingsPathFor(String projectRoot) =>
@@ -165,8 +192,8 @@ String claudeSettingsPathFor(String projectRoot) =>
     );
 String claudeCommandsDirFor(String ws) => p.join(ws, IdeIntegration.claudeCode.dirName, 'commands');
 String tokenMapPathFor(String ws) => WorkspaceFile.tokenMap.pathIn(ws);
-String logsDirFor(String ws) => p.join(ws, 'logs');
-String experimentsDirFor(String ws) => p.join(ws, 'experiments');
+String logsDirFor(String ws) => WorkspacePath.logs.under(ws);
+String experimentsDirFor(String ws) => WorkspacePath.experiments.under(ws);
 
 // ── Per-project-root path functions ─────────────────────────────────────────
 // CLAUDE.md lives at the project root, not the workspace — it is a real,

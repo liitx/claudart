@@ -41,4 +41,4 @@ If the family of a file said whether it holds a decision table, every cell would
 | drivesState x workspaceBound | 2 | 1 |
 | observesState x workspaceBound | 5 | 1 |
 | untouched x fileSeam | 18 | 2 |
-| untouched x pure | 87 | 5 |
+| untouched x pure | 88 | 5 |
