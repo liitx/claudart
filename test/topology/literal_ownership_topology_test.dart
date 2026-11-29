@@ -4,6 +4,7 @@
 // Three kinds of fact are proven here:
 //   - a log file's name is spelled only by LogFile (and by its own spec test,
 //     which pins the names as a contract),
+//   - a workspace file's name is spelled only by WorkspaceFile's constants,
 //   - the fixture project's paths are spelled only by ProjectFixture,
 //   - a test title names a production type with the type itself ($Type), never
 //     by writing the name as text, so renaming the type breaks the title.
@@ -13,6 +14,7 @@
 
 import 'dart:io';
 
+import 'package:claudart/config/paths.dart';
 import 'package:claudart/logging/log_file.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
@@ -25,6 +27,10 @@ const _logFileOwners = {
   'test/logging/log_file_test.dart',
 };
 const _fixturePathOwner = 'test/helpers/project_fixture.dart';
+const _workspaceFileOwners = {
+  'lib/config/paths.dart',
+  'test/paths_test.dart', // pins the names as a contract with every reader
+};
 
 /// How many test titles still write a production type's name as text. A ratchet:
 /// it may only go down. Converting a title to `$Type` lowers it; adding one
@@ -142,6 +148,29 @@ void main() {
         isEmpty,
         reason: 'a log file name is written as text but is not a LogFile: '
             'add a LogFile variant and reach it through that',
+      );
+    });
+  });
+
+  group('a workspace file name has one owner', () {
+    for (final file in WorkspaceFile.values) {
+      test(file.name, () {
+        expect(
+          _spelling(sources, file.fileName).keys.toSet().difference(
+                _workspaceFileOwners,
+              ),
+          isEmpty,
+          reason: '${file.fileName} is spelled outside its owner: reach the '
+              'file through WorkspaceFile instead',
+        );
+      });
+    }
+
+    test('the guard finds a file name spelled in code', () {
+      final name = WorkspaceFile.handoff.fileName;
+      expect(
+        _spelling({'lib/a.dart': ["p.join(ws, '$name');"]}, name).keys,
+        ['lib/a.dart'],
       );
     });
   });

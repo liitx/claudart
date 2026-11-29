@@ -446,7 +446,7 @@ _Nothing yet.
 
       test('names the key to set and the file to set it in', () {
         expect(hint(), contains('verificationCommand'));
-        expect(hint(), contains('config.json'));
+        expect(hint(), contains(WorkspaceFile.config.fileName));
       });
 
       test('is not shown once a verification command is set', () async {

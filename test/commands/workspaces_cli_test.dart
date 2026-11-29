@@ -23,7 +23,7 @@ Future<({CliSession proj, CliSession other})> _pair() async {
 }
 
 String _handoffOf(CliSession session, String name) =>
-    File(p.join(session.ws.path, name, 'handoff.md')).readAsStringSync();
+    File(WorkspaceFile.handoff.pathIn(p.join(session.ws.path, name))).readAsStringSync();
 
 /// The interactions.jsonl entries a workspace has logged, oldest first.
 List<Map<String, dynamic>> _interactionsOf(CliSession session, String name) {
@@ -141,7 +141,7 @@ void main() {
     test('link refuses, says why, and leaves the file as it was', () async {
       final s = await _pair();
       final registry =
-          File(p.join(s.proj.ws.parent.path, 'ws', 'registry.json'));
+          File(WorkspaceFile.registry.pathIn(p.join(s.proj.ws.parent.path, 'ws')));
       const corrupt = '{"workspaces": [ {"name": "kept"';
       registry.writeAsStringSync(corrupt);
       final r = await s.proj.run(['link', '--no-sensitive']);
@@ -256,7 +256,7 @@ void main() {
       Directory(p.join(s.proj.ws.path, 'other', 'archive')).createSync(
         recursive: true,
       );
-      File(p.join(s.proj.ws.path, 'other', 'archive', 'index.json'))
+      File(WorkspaceFile.archiveIndex.pathIn(p.join(s.proj.ws.path, 'other', 'archive')))
           .writeAsStringSync('{not json');
 
       final r = await s.proj.run(['--project', 'other', 'archives']);

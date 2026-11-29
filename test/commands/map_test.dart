@@ -66,7 +66,7 @@ void main() {
     });
 
     test('uses global claudeDir when workspacePath is null', () {
-      final globalTokenMapPath = p.join(claudeDir, 'token_map.json');
+      final globalTokenMapPath = WorkspaceFile.tokenMap.pathIn(claudeDir);
       final globalTokenMapMdPath = p.join(claudeDir, 'token_map.md');
       final tokenData = {
         'Class:A': {'r': 'Helper'},

@@ -20,12 +20,55 @@ const String claudeSettingsFileName   = 'settings.json';
 const String registryFileName         = 'registry.json';
 const String configFileName           = 'config.json';
 const String workspaceConfigFileName  = 'workspace.json';
+const String tokenMapFileName         = 'token_map.json';
 
 /// Which IDE's slash-command convention a workspace directory serves —
 /// each name is fixed by that tool, not a choice claudart or a project
 /// makes. `claudeCode`'s `commands` dir is real content; `cursor`'s is a
 /// symlink to the same workspace copy (see `link.dart`) — one source,
 /// two IDE-mandated entry points reading it.
+/// A file claudart keeps in a workspace (or the workspaces root), as a typed
+/// handle: code and tests name the file by this, never by spelling its name, so
+/// a rename is one edit and a path cannot be mistyped. The names themselves are
+/// the constants above; the guard in
+/// test/topology/literal_ownership_topology_test.dart fails any other spelling.
+enum WorkspaceFile {
+  /// The session's handoff.
+  handoff(fileName: handoffFileName),
+
+  /// What past sessions taught.
+  skills(fileName: skillsFileName),
+
+  /// The index of archived handoffs.
+  archiveIndex(fileName: archiveIndexFileName),
+
+  /// The flow command's checkpoint.
+  flowCheckpoint(fileName: flowCheckpointFileName),
+
+  /// A confirmation waiting for the owner.
+  pendingConfirmation(fileName: pendingConfirmationFileName),
+
+  /// The registry of linked projects.
+  registry(fileName: registryFileName),
+
+  /// The workspace's command settings.
+  config(fileName: configFileName),
+
+  /// The workspace's declared shape (owner, stack, sensitivity).
+  workspaceConfig(fileName: workspaceConfigFileName),
+
+  /// What was abstracted out of text in sensitive mode.
+  tokenMap(fileName: tokenMapFileName);
+
+  const WorkspaceFile({required this.fileName});
+
+  /// The name the file has on disk.
+  final String fileName;
+
+  /// Where the file is inside [directory].
+  String pathIn(String directory) => p.join(directory, fileName);
+}
+
 enum IdeIntegration {
   claudeCode(dirName: '.claude'),
   cursor(dirName: '.cursor');
@@ -94,7 +137,7 @@ String workspacesRootFor(Map<String, String> environment) {
 }
 
 /// Registry of all known project workspaces.
-String get registryPath => p.join(workspacesRoot, registryFileName);
+String get registryPath => WorkspaceFile.registry.pathIn(workspacesRoot);
 
 /// Returns the workspace directory for a named project.
 String workspaceFor(String projectName) => p.join(workspacesRoot, projectName);
@@ -102,13 +145,13 @@ String workspaceFor(String projectName) => p.join(workspacesRoot, projectName);
 // ── Per-workspace path functions (new API) ─────────────────────────────────
 // All take a resolved workspace path. Use with workspaceFor(name).
 
-String handoffPathFor(String ws) => p.join(ws, handoffFileName);
-String skillsPathFor(String ws) => p.join(ws, skillsFileName);
+String handoffPathFor(String ws) => WorkspaceFile.handoff.pathIn(ws);
+String skillsPathFor(String ws) => WorkspaceFile.skills.pathIn(ws);
 String pendingConfirmationPathFor(String ws) =>
-    p.join(ws, pendingConfirmationFileName);
+    WorkspaceFile.pendingConfirmation.pathIn(ws);
 String archiveDirFor(String ws) => p.join(ws, archivesDirName);
-String configPathFor(String ws) => p.join(ws, configFileName);
-String workspaceConfigPathFor(String ws) => p.join(ws, workspaceConfigFileName);
+String configPathFor(String ws) => WorkspaceFile.config.pathIn(ws);
+String workspaceConfigPathFor(String ws) => WorkspaceFile.workspaceConfig.pathIn(ws);
 String knowledgeDirFor(String ws) => p.join(ws, knowledgeDirName);
 String genericKnowledgeDirFor(String ws) => p.join(ws, knowledgeDirName, 'generic');
 String projectsKnowledgeDirFor(String ws) => p.join(ws, knowledgeDirName, 'projects');
@@ -121,7 +164,7 @@ String claudeSettingsPathFor(String projectRoot) =>
       claudeSettingsFileName,
     );
 String claudeCommandsDirFor(String ws) => p.join(ws, IdeIntegration.claudeCode.dirName, 'commands');
-String tokenMapPathFor(String ws) => p.join(ws, 'token_map.json');
+String tokenMapPathFor(String ws) => WorkspaceFile.tokenMap.pathIn(ws);
 String logsDirFor(String ws) => p.join(ws, 'logs');
 String experimentsDirFor(String ws) => p.join(ws, 'experiments');
 

@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:test/test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:path/path.dart' as p;
 import 'package:claudart/commands/support/claudart_command.dart';
 import 'package:claudart/commands/rotate.dart';
 import 'package:claudart/generated/user_text.g.dart';
@@ -209,7 +208,7 @@ MemoryFileIO _io({String handoff = _handoffWithPending}) {
 ''';
   return MemoryFileIO(files: {
     handoffFile: handoff,
-    p.join(workspacesRoot, 'registry.json'): registryContent,
+    WorkspaceFile.registry.pathIn(workspacesRoot): registryContent,
   });
 }
 
@@ -232,7 +231,7 @@ void main() {
 
       final io = MemoryFileIO(files: {
         handoffPathFor(_workspace): _handoffWithPending,
-        p.join(workspacesRoot, 'registry.json'): '''
+        WorkspaceFile.registry.pathIn(workspacesRoot): '''
 {
   "_warning": "Do not edit manually",
   "workspaces": [
@@ -355,7 +354,7 @@ void main() {
   group('runRotate — no handoff', () {
     test('returns noHandoff when file missing', () async {
       final io = MemoryFileIO(files: {
-        p.join(workspacesRoot, 'registry.json'): '''
+        WorkspaceFile.registry.pathIn(workspacesRoot): '''
 {
   "_warning": "Do not edit manually",
   "workspaces": [

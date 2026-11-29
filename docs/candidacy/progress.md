@@ -193,3 +193,16 @@ behavior is owned (extend, never duplicate), no Co-Authored-By in this repo.
 - Not pinned: mocktail stubs (`MockFileIO`, `MockProcessRunner`): each test states what it
   returns. Next: count them per domain and flag those standing in for behavior
   `MemoryFileIO` can show.
+
+## 2026-11-29: files are objects, not strings (step 1 of the domain setup)
+
+- `WorkspaceFile` (lib/config/paths.dart): handoff, skills, archiveIndex, flowCheckpoint,
+  pendingConfirmation, registry, config, workspaceConfig, tokenMap, each with its on-disk
+  name (a contract with every reader, zedup included, written out in `test/paths_test.dart`)
+  and `pathIn(directory)`. The path functions delegate to it.
+- Guard: a workspace file's name is spelled only in `paths.dart` (and the contract test);
+  any other quoted spelling in lib, bin or test fails, naming the file. The ten places that
+  spelled a name were converted (no ratchet needed). One respelled name was seeded: caught.
+- Still strings, next: the directories (`archive`, `logs`, `knowledge`, `generic`,
+  `projects`, `experiments`, `commands`) and the fixture roots, then `TestSetup` and
+  `domainSetup(Handoff)` built from these objects.

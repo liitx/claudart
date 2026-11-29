@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:test/test.dart';
-import 'package:path/path.dart' as p;
 import 'package:claudart/commands/scan.dart';
 import 'package:claudart/config/paths.dart';
 import 'package:claudart/registry.dart';
@@ -21,7 +20,7 @@ MemoryFileIO buildIo({
   bool sensitivityMode = false,
 }) {
   final files = <String, String>{};
-  files[p.join(workspacesRoot, 'registry.json')] = jsonEncode({
+  files[WorkspaceFile.registry.pathIn(workspacesRoot)] = jsonEncode({
     '_warning': 'Do not edit manually',
     'workspaces': [
       {
@@ -129,7 +128,7 @@ void main() {
 
     test('threshold hit produces error log entry', () async {
       final files = <String, String>{
-        p.join(workspacesRoot, 'registry.json'): jsonEncode({
+        WorkspaceFile.registry.pathIn(workspacesRoot): jsonEncode({
           '_warning': 'Do not edit manually',
           'workspaces': [
             {
