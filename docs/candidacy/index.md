@@ -8,7 +8,7 @@ Generated from `docs/candidacy/ledger.jsonl` by `dart run tool/candidacy/index.d
 - underTest: none
 - proven: R1b, R3b, S1
 - bounded: R1, R2
-- refuted: T7, R3
+- refuted: T7, R3, S2
 - axiom: none
 
 Flagged (confidence stalled or dropped): none
@@ -137,3 +137,18 @@ Flagged (confidence stalled or dropped): none
   - lib/session/session_state.dart :: debugInProgress => needsSuggest,
   - lib/session/session_state.dart :: needsSuggest => suggestInvestigating,
   - test/topology/transition_expectation_test.dart :: where a move lands
+
+## S2: refuted
+
+- Statement: Stated: in lib/, only HandoffStore writes handoff.md, whatever name the path goes by and whatever call writes it (a direct write, an alias of the path, a File written, copied over or renamed over), so every status change is a checked, recorded move.
+- Spec: lib/session/handoff_store.dart :: Nothing else in `lib/` writes the handoff
+- Mocks: handoff-write-shapes-2026-11-29
+- Variants covered: 5 of 5
+- Boundary: holds for every file of lib/ except lib/commands/archives.dart (resume); agents editing handoff.md directly are outside lib/ and not covered
+- Confidence: none
+- History: candidate -> underTest -> refuted
+- Evidence:
+  - lib/session/handoff_store.dart :: Nothing else in `lib/` writes the handoff
+  - lib/commands/archives.dart :: fileIO.write(dest, fileIO.read(src));
+  - test/session/handoff_store_test.dart :: who writes the handoff
+  - test/commands/archives_test.dart :: restores the archived handoff to the active handoff path

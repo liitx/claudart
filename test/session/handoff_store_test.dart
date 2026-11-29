@@ -238,36 +238,128 @@ void main() {
   });
 
   group('who writes the handoff', () {
-    /// Files that write the handoff themselves, each with its reason. None:
-    /// every command, `flow` included, writes through the store.
-    const ledger = <String>{};
-    final write = RegExp(
-      r'\.write\(\s*(handoffFile|handoffPath|handoffPathFor\()',
-    );
+    /// Files that write the handoff themselves, each with its reason. The
+    /// store is the one writer; an entry here is a known break of that, kept
+    /// until a move that names it exists.
+    const ledger = <String, String>{
+      'lib/commands/archives.dart': 'resume restores an archived snapshot over '
+          'the live handoff; no HandoffEvent names it, so the write is not a '
+          'recorded move (owner decision: which event, if any)',
+    };
+
+    /// The names a source gives the handoff path: the two the commands use and
+    /// every variable assigned from them or from `handoffPathFor(`.
+    Set<String> pathNames(String source) => {
+          'handoffFile',
+          'handoffPath',
+          for (final match in RegExp(
+            r'(?:final|var|String)\s+(\w+)\s*=\s*(?:handoffPathFor\(|handoffFile\b|handoffPath\b)',
+          ).allMatches(source))
+            match.group(1)!,
+        };
+
+    /// Whether [source] writes the handoff: a `.write(` of it, or a `File` of
+    /// it written, opened for writing, copied over or renamed over.
+    bool writesHandoff(String source) {
+      final names = pathNames(source).join('|');
+      final path = '(?:$names|handoffPathFor\\()';
+      return [
+        RegExp('\\.write\\(\\s*$path'),
+        RegExp('File\\(\\s*$path[^;]*?\\)\\s*\\.\\s*'
+            '(?:writeAs\\w+|openWrite|copy\\w*|rename\\w*)'),
+        RegExp('\\.(?:copy|copySync|rename|renameSync)\\(\\s*$path'),
+      ].any((pattern) => pattern.hasMatch(source));
+    }
 
     List<String> writers(Map<String, String> sources) => [
           for (final entry in sources.entries)
             if (entry.key != 'lib/session/handoff_store.dart' &&
-                write.hasMatch(entry.value))
+                writesHandoff(entry.value))
               entry.key,
         ]..sort();
 
-    test('a file writing handoff.md directly is found', () {
+    /// Each shape a write of the handoff takes, and each look-alike that is
+    /// not one: the guard is only worth what it finds in these.
+    const shapes = <({String name, String source, bool writes})>[
+      (name: 'write of handoffFile', source: 'io.write(handoffFile, text);', writes: true),
+      (name: 'write of handoffPath', source: 'io.write(handoffPath, text);', writes: true),
+      (name: 'write of handoffPathFor', source: 'io.write(handoffPathFor(w), text);', writes: true),
+      (
+        name: 'write through a final alias',
+        source: 'final dest = handoffPathFor(ws);\nfileIO.write(dest, x);',
+        writes: true,
+      ),
+      (
+        name: 'write through a typed alias of handoffFile',
+        source: 'String target = handoffFile;\nio.write(target, x);',
+        writes: true,
+      ),
+      (
+        name: 'File of the path written',
+        source: 'File(handoffFile).writeAsStringSync(x);',
+        writes: true,
+      ),
+      (
+        name: 'File of an alias opened for writing',
+        source: 'final dest = handoffPathFor(ws);\nFile(dest).openWrite();',
+        writes: true,
+      ),
+      (
+        name: 'a file copied over the handoff',
+        source: 'final dest = handoffPathFor(ws);\nFile(src).copySync(dest);',
+        writes: true,
+      ),
+      (
+        name: 'a file renamed over the handoff',
+        source: 'File(tmp).renameSync(handoffPath);',
+        writes: true,
+      ),
+      (
+        name: 'a read of an alias is not a write',
+        source: 'final dest = handoffPathFor(ws);\nfinal c = io.read(dest);',
+        writes: false,
+      ),
+      (
+        name: 'a write of another path beside an alias is not a write',
+        source: 'final dest = handoffPathFor(ws);\nio.write(checkpoint, x);',
+        writes: false,
+      ),
+      (
+        name: 'a write to a name that merely contains handoff',
+        source: 'io.write(handoffNotes, x);',
+        writes: false,
+      ),
+    ];
+
+    for (final shape in shapes) {
+      test('${shape.name} is ${shape.writes ? 'found' : 'not found'}', () {
+        expect(writers({'lib/a.dart': shape.source}),
+            shape.writes ? ['lib/a.dart'] : isEmpty);
+      });
+    }
+
+    test('the store itself is not counted', () {
       expect(
-        writers({'lib/a.dart': 'io.write(handoffFile, text);'}),
-        ['lib/a.dart'],
+        writers({'lib/session/handoff_store.dart': 'io.write(handoffFile, x);'}),
+        isEmpty,
       );
     });
 
+    final sources = {
+      for (final file in Directory('lib')
+          .listSync(recursive: true)
+          .whereType<File>()
+          .where((file) => file.path.endsWith('.dart')))
+        file.path: file.readAsStringSync(),
+    };
+
     test('only the store writes handoff.md, and the ledger says why not', () {
-      final sources = {
-        for (final file in Directory('lib')
-            .listSync(recursive: true)
-            .whereType<File>()
-            .where((file) => file.path.endsWith('.dart')))
-          file.path: file.readAsStringSync(),
-      };
-      expect(writers(sources).toSet().difference(ledger), isEmpty);
+      expect(writers(sources).toSet().difference(ledger.keys.toSet()), isEmpty);
+    });
+
+    test('every file the ledger names still writes it, and says why', () {
+      expect(writers(sources).toSet().containsAll(ledger.keys), isTrue);
+      expect(ledger.values.every((reason) => reason.trim().isNotEmpty), isTrue);
     });
   });
 }

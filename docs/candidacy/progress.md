@@ -130,3 +130,20 @@ behavior is owned (extend, never duplicate), no Co-Authored-By in this repo.
   claudart and dartrix, or a claudart shim.
 - Not recorded by design (one-shot read-only audits that feed docs and the ledger, not
   state): liveness, handoff-consistency, leak-check, spawn-census, consumer-check.
+
+## 2026-11-29: S2 (only the store writes handoff.md), refuted, and the mocks it strengthened
+
+- The plan's S2 ("several commands write status directly") was already closed by
+  `HandoffStore`; what remained to prove was the guard that says so, which followed two
+  variable names and one call. Phase 0 of its mocks: one write shape. Now twelve sources
+  (five writes: direct, alias, `File` written, copied over, renamed over; three look-alikes
+  that must not be found), and the guard follows the path through variables. Three seeded
+  breaks of the guard caught.
+- **Result:** the stronger guard finds the one writer the old one could not: `archives
+  resume` (gap R23, owner decision: which event, if any, a resume is). S2 refuted; the guard's
+  ledger now names the file with its reason and fails if the exception goes stale.
+- **Strengthened by the proof:** `archives_test.dart`. Line mutants of `archives.dart`: 10 of
+  30 caught before, 28 of 28 judged now. Added assertions only, in the tests that own the
+  behavior (messages printed, labels, the 60-character boundary, the skills delta, the
+  missing-snapshot path in view, the blank lines); three new cases in existing groups.
+- Evidence rows merged into the snapshot (84 rows on 59 cited lines).

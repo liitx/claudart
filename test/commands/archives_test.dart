@@ -64,6 +64,32 @@ MemoryFileIO _io({List<ArchiveEntry> entries = const [], bool withSnapshots = tr
   return io;
 }
 
+/// What [body] printed, whether it finished or threw (an exit is a throw here).
+Future<String> _printed(Future<void> Function() body) async {
+  final output = <String>[];
+  try {
+    await runZoned(
+      body,
+      zoneSpecification: ZoneSpecification(
+        print: (_, __, ___, line) => output.add(line),
+      ),
+    );
+  } on _ExitException {
+    // the exit is what the caller asked about; the output is what we read
+  }
+  return output.join('\n');
+}
+
+ArchiveEntry _entryDescribed(String id, String description, DateTime createdAt) =>
+    ArchiveEntry(
+      id: id,
+      kind: ArchiveKind.archive,
+      description: description,
+      branch: 'main',
+      createdAt: createdAt,
+      handoffFile: 'handoff_$id.md',
+    );
+
 void main() {
   group('runArchives — validation', () {
     test('exits 1 when project is not registered', () async {
@@ -74,12 +100,15 @@ void main() {
       );
     });
 
-    test('exits 0 with no entries', () async {
+    test('exits 0 with no entries, saying there are none', () async {
       final io = _io();
       await expectLater(
         runArchives(seams: CommandSeams(pickFn: unscriptedPick, io: io, projectRootOverride: _projectRoot, exitFn: _throwExit)),
         throwsA(isA<_ExitException>().having((e) => e.code, 'code', equals(0))),
       );
+      final printed = await _printed(() => runArchives(seams: CommandSeams(pickFn: unscriptedPick, io: io, projectRootOverride: _projectRoot, exitFn: _throwExit)));
+      expect(printed, contains('No archives found for this project.'));
+      expect(printed, isNot(contains('CLAUDART ARCHIVES')));
     });
 
     test('prints which project it resolved before doing anything', () async {
@@ -102,17 +131,34 @@ void main() {
     test('lists newest-first, cancel index is entries.length', () async {
       final io = _io(entries: [_entryOne, _entryTwo]);
       List<String>? capturedLabels;
-      await expectLater(
-        runArchives(seams: CommandSeams(io: io, projectRootOverride: _projectRoot, exitFn: _throwExit, pickFn: (items) {
+      final printed = await _printed(() => runArchives(seams: CommandSeams(io: io, projectRootOverride: _projectRoot, exitFn: _throwExit, pickFn: (items) {
             capturedLabels = items;
             return items.length - 1; // cancel
-          })),
-        throwsA(isA<_ExitException>().having((e) => e.code, 'code', equals(0))),
-      );
+          })));
       // Newest first: e2 (Jan 2) before e1 (Jan 1).
       expect(capturedLabels![0], contains('paused mid-refactor'));
       expect(capturedLabels![1], contains('fixed the flaky test'));
       expect(capturedLabels!.last, contains('Cancel'));
+      expect(capturedLabels![0], contains('[reminder]'));
+      expect(capturedLabels![1], contains('[archive]'));
+      expect(printed, contains('CLAUDART ARCHIVES'));
+      expect(printed, contains('Cancelled.'));
+    });
+
+    test('shortens a description only past 60 characters', () async {
+      final sixty = 'a' * 60;
+      final sixtyOne = 'b' * 61;
+      final io = _io(entries: [
+        _entryDescribed('e3', sixty, DateTime.utc(2025, 12, 1)),
+        _entryDescribed('e4', sixtyOne, DateTime.utc(2025, 11, 1)),
+      ]);
+      List<String>? labels;
+      await _printed(() => runArchives(seams: CommandSeams(io: io, projectRootOverride: _projectRoot, exitFn: _throwExit, pickFn: (items) {
+            labels = items;
+            return items.length - 1;
+          })));
+      expect(labels!.firstWhere((l) => l.contains('a' * 30)), endsWith(sixty));
+      expect(labels!.firstWhere((l) => l.contains('b' * 30)), endsWith('${'b' * 60}…'));
     });
   });
 
@@ -120,12 +166,16 @@ void main() {
     test('restores the archived handoff to the active handoff path', () async {
       final io = _io(entries: [_entryOne]);
       var pickCall = 0;
-      await runArchives(seams: CommandSeams(io: io, projectRootOverride: _projectRoot, exitFn: _throwExit, pickFn: (items) {
+      final printed = await _printed(() => runArchives(seams: CommandSeams(io: io, projectRootOverride: _projectRoot, exitFn: _throwExit, pickFn: (items) {
           pickCall++;
           return 0; // select the entry, then "Resume"
-        }));
+        })));
       expect(pickCall, equals(2));
       expect(io.read(handoffPathFor(_workspace)), equals('# snapshot for e1'));
+      expect(printed, contains('Handoff restored from'));
+      expect(printed, contains('handoff_e1.md'));
+      // The menu is set off from the list by one blank line (`print('')`).
+      expect(printed.split('\n').where((line) => line.isEmpty), hasLength(5));
     });
 
     test('reports a missing snapshot file instead of writing garbage', () async {
@@ -144,14 +194,38 @@ void main() {
   });
 
   group('runArchives — view', () {
-    test('does not modify the active handoff', () async {
-      final io = _io(entries: [_entryOne]);
+    Future<String> view(MemoryFileIO io) {
       var pickCall = 0;
-      await runArchives(seams: CommandSeams(io: io, projectRootOverride: _projectRoot, exitFn: _throwExit, pickFn: (_) {
+      return _printed(() => runArchives(seams: CommandSeams(io: io, projectRootOverride: _projectRoot, exitFn: _throwExit, pickFn: (_) {
           pickCall++;
           return pickCall == 1 ? 0 : 1; // select entry, then "View snapshot"
-        }));
+        })));
+    }
+
+    test('does not modify the active handoff', () async {
+      final io = _io(entries: [_entryOne]);
+      await view(io);
       expect(io.fileExists(handoffPathFor(_workspace)), isFalse);
+    });
+
+    test('prints the snapshot under its file name, and the skills delta only when there is one', () async {
+      final withDelta = await view(_io(entries: [_entryOne]));
+      expect(withDelta, contains('handoff_e1.md'));
+      expect(withDelta, contains('# snapshot for e1'));
+      expect(withDelta, contains('Skills delta'));
+      expect(withDelta, contains('learned: prefer real filesystems'));
+      // A blank line closes the view, so the prompt does not touch it.
+      expect(withDelta, endsWith('\n'));
+
+      final without = await view(_io(entries: [_entryDescribed('e3', 'no delta', DateTime.utc(2026, 1, 3))]));
+      expect(without, contains('# snapshot for e3'));
+      expect(without, isNot(contains('Skills delta')));
+    });
+
+    test('reports a missing snapshot file instead of printing nothing', () async {
+      final printed = await view(_io(entries: [_entryOne], withSnapshots: false));
+      expect(printed, contains('Snapshot file not found'));
+      expect(printed, isNot(contains('Skills delta')));
     });
   });
 }

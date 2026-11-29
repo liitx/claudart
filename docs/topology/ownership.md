@@ -6,7 +6,7 @@
 
 | repo | lib files | public components | test files |
 |---|---|---|---|
-| claudart | 165 | 211 | 229 |
+| claudart | 165 | 211 | 230 |
 | dartrix | 23 | 44 | 17 |
 | zedup | 192 | 230 | 119 |
 
@@ -31,7 +31,7 @@
 | `test/topology/candidacy_index_test.dart` | `CandidateLedger` | 2 | 0 | — |
 | `test/topology/candidacy_index_test.dart` | `CandidateStatus` | 1 | 0 | — |
 | `test/topology/candidacy_ledger_test.dart` | `CandidateLedger` | 3 | 0 | — |
-| `test/topology/candidacy_ledger_test.dart` | `CandidateStatus` | 9 | 0 | — |
+| `test/topology/candidacy_ledger_test.dart` | `CandidateStatus` | 10 | 0 | — |
 | `test/topology/candidacy_ledger_test.dart` | `LedgerRefusal` | 1 | 0 | — |
 | `test/topology/dartrix_pin_test.dart` | `PinState` | 1 | 0 | — |
 
