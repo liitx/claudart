@@ -111,3 +111,22 @@ behavior is owned (extend, never duplicate), no Co-Authored-By in this repo.
   unnecessary `const` in a test was removed to return to the baseline of 13.
 - **Still not captured:** proofs rows of a gate run (the audit logs to `/tmp` unless
   `--logs` is given), steps (no agent run since Oct 20), per-test durations.
+
+## 2026-11-29: are the runners real
+
+- `test/conformance/real_runners_test.dart`: every writer of the logger is named with the
+  log it feeds and a line of real code that calls it (a new writer, a moved call or a log
+  with no writer fails); `planner` is named as written by `planner_log.dart`; the gate
+  runner is exercised against a real shell (exit code, stderr, time, directory), not a
+  mock. Four seeded breaks caught.
+- Real runs this session: command runs (compiled binary, R3b), the repository gate (all
+  four stages recorded), line mutants (`caught 2, missed 0`), and `make consumer-check`.
+- **consumer-check FAILS (a real finding, zedup untouched):** zedup's
+  `lib/src/features/chat/claudart_runner.dart` reads `AgentFlow.preferredModel`, which
+  claudart's refactor removed (728ee72, AgentFlow lists its steps itself), and its tests
+  call `noModelExecutor` from a helper file that no longer exists. zedup is `floating`
+  (no pin), so any fresh resolve of zedup against current claudart breaks. Needs an
+  owner decision: zedup is paused; either a zedup PR that adopts the new API and pins
+  claudart and dartrix, or a claudart shim.
+- Not recorded by design (one-shot read-only audits that feed docs and the ledger, not
+  state): liveness, handoff-consistency, leak-check, spawn-census, consumer-check.
